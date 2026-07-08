@@ -1,0 +1,28 @@
+.container {
+  max-width: 900px;
+  margin: 40px auto;
+  padding: 20px;
+  font-family: Arial, sans-serif;
+}
+
+h1 {
+  text-align: center;
+}
+
+.search-bar {
+  width: 100%;
+  padding: 12px;
+  margin: 20px 0;
+  font-size: 16px;
+}
+
+.section {
+  margin-top: 30px;
+}
+
+.email-card {
+  border: 1px solid #ddd;
+  padding: 15px;
+  margin-bottom: 15px;
+  border-radius: 10px;
+}

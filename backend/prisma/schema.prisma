@@ -1,0 +1,59 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  googleId     String   @unique
+  email        String   @unique
+  name         String?
+  picture      String?
+  refreshToken String?
+
+  emails Email[]
+
+  createdAt DateTime @default(now())
+}
+
+model Email {
+  id Int @id @default(autoincrement())
+
+  gmailId  String @unique
+  threadId String?
+
+  userId Int
+  user User @relation(fields: [userId], references: [id])
+
+  sender    String?
+  recipient String?
+
+  subject String?
+  snippet String?
+
+  body String?
+
+  labels String[]
+
+  unread Boolean @default(true)
+
+  starred Boolean @default(false)
+
+  category String?
+
+  priority Int @default(50)
+
+  aiSummary String?
+
+  hasActionItem Boolean @default(false)
+  hasDeadline Boolean @default(false)
+  hasMeeting Boolean @default(false)
+
+  receivedAt DateTime?
+
+  syncedAt DateTime @default(now())
+}
