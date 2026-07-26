@@ -1,5 +1,7 @@
 import express from "express";
-import { getAnalytics } from "../controllers/analyticsController.js";
+import {
+  getAnalytics,
+} from "../modules/analytics/analytics.controller.js";
 
 const router = express.Router();
 

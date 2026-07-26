@@ -23,14 +23,51 @@ import {
   HelpCircle,
 } from "lucide-react";
 
+import useSidebar from "../../hooks/useSidebar";
+
 const menu = [
-  { icon: Inbox, label: "Inbox", gmailLabel: "INBOX", count: "14,283" },
-  { icon: Star, label: "Starred", gmailLabel: "STARRED" },
-  { icon: ShieldCheck, label: "Important", gmailLabel: "IMPORTANT" },
-  { icon: Send, label: "Sent", gmailLabel: "SENT" },
-  { icon: FileText, label: "Drafts", gmailLabel: "DRAFT", count: "23" },
-  { icon: AlertTriangle, label: "Spam", gmailLabel: "SPAM", count: "312" },
-  { icon: Trash2, label: "Trash", gmailLabel: "TRASH" },
+  {
+    icon: Inbox,
+    label: "Inbox",
+    gmailLabel: "INBOX",
+    key: "inbox",
+  },
+  {
+    icon: Star,
+    label: "Starred",
+    gmailLabel: "STARRED",
+    key: "starred",
+  },
+  {
+    icon: ShieldCheck,
+    label: "Important",
+    gmailLabel: "IMPORTANT",
+    key: "important",
+  },
+  {
+    icon: Send,
+    label: "Sent",
+    gmailLabel: "SENT",
+    key: "sent",
+  },
+  {
+    icon: FileText,
+    label: "Drafts",
+    gmailLabel: "DRAFT",
+    key: "drafts",
+  },
+  {
+    icon: AlertTriangle,
+    label: "Spam",
+    gmailLabel: "SPAM",
+    key: "spam",
+  },
+  {
+    icon: Trash2,
+    label: "Trash",
+    gmailLabel: "TRASH",
+    key: "trash",
+  },
 ];
 
 const smartViews = [
@@ -57,6 +94,9 @@ export default function Sidebar() {
     setCurrentLabel,
     setCurrentCategory,
   } = useMail();
+
+  // ✅ Hook must be inside component
+  const { counts } = useSidebar();
 
   return (
     <aside className="w-[330px] h-screen bg-[#090B10] border-r border-zinc-800 flex flex-col overflow-y-auto">
@@ -89,8 +129,6 @@ export default function Sidebar() {
               key={item.label}
               onClick={() => {
                 setCurrentLabel(item.gmailLabel);
-
-                // Clear any category filter whenever mailbox changes
                 setCurrentCategory(null);
               }}
               className={`w-full flex items-center justify-between px-4 py-3 rounded-xl transition
@@ -104,7 +142,9 @@ export default function Sidebar() {
                 <item.icon
                   size={18}
                   className={
-                    isActive ? "text-blue-400" : "text-zinc-400"
+                    isActive
+                      ? "text-blue-400"
+                      : "text-zinc-400"
                   }
                 />
 
@@ -119,17 +159,16 @@ export default function Sidebar() {
                 </span>
               </div>
 
-              {item.count && (
-                <span
-                  className={`text-sm ${
-                    isActive
-                      ? "text-blue-300"
-                      : "text-zinc-400"
-                  }`}
-                >
-                  {item.count}
-                </span>
-              )}
+              {/* ✅ Dynamic count */}
+              <span
+                className={`text-sm ${
+                  isActive
+                    ? "text-blue-300"
+                    : "text-zinc-400"
+                }`}
+              >
+                {counts[item.key] ?? 0}
+              </span>
             </button>
           );
         })}
@@ -223,7 +262,6 @@ export default function Sidebar() {
           <Moon className="text-zinc-400" />
         </button>
       </div>
-
     </aside>
   );
 }

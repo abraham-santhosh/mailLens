@@ -53,7 +53,21 @@ export async function fetchAnalytics() {
 
   return response.json();
 }
+export async function fetchSidebar() {
+  const token = localStorage.getItem("gmail_access_token");
 
+  const response = await fetch("http://localhost:5000/api/sidebar", {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error("Failed to fetch sidebar");
+  }
+
+  return response.json();
+}
 export async function fetchAISummary() {
   const token = localStorage.getItem("gmail_access_token");
   

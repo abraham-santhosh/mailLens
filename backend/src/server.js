@@ -5,7 +5,7 @@ import { swaggerUi, swaggerSpec } from "./swagger.js";
 import gmailRoutes from "./routes/gmailRoutes.js";
 import aiRoutes from "./routes/aiRoutes.js";
 import analyticsRoutes from "./routes/analyticsRoutes.js";
-
+import sidebarRoutes from "./modules/sidebar/sidebar.routes.js";
 dotenv.config();
 
 const app = express();
@@ -24,6 +24,7 @@ app.use(express.json());
 app.use("/api", gmailRoutes);
 app.use("/api", aiRoutes);
 app.use("/api", analyticsRoutes);
+app.use("/api", sidebarRoutes);
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 const PORT = process.env.PORT || 5000;

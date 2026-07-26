@@ -8,106 +8,93 @@ export async function getEmails(req, res) {
     const accessToken = req.headers.authorization?.replace("Bearer ", "");
 
     console.log("\n📥 === BACKEND PIPELINE TRIGGERED ===");
-    console.log("Access Token status:", accessToken ? "✅ Received" : "❌ Missing");
+    console.log(
+      "Access Token status:",
+      accessToken ? "✅ Received" : "❌ Missing"
+    );
 
     if (!accessToken) {
-      return res.status(401).json({ error: "Missing access token" });
+      return res.status(401).json({
+        error: "Missing access token",
+      });
     }
 
-    // Step 1: Sync User in Postgres
+    // Step 1: Sync User
     console.log("🔄 Step 1: Syncing user profile...");
     const user = await syncUser(accessToken);
-    console.log("👤 User verified in DB:", user.email);
+    console.log("👤 User verified:", user.email);
 
-    // Step 2: Grab incoming filter options from Frontend query
-    const { maxResults, labelIds, q, pageToken } = req.query;
-    console.log("🔍 Step 2: Incoming frontend parameters:", {
+    // Step 2: Read frontend filters
+    const {
+      maxResults,
+      labelIds,
+      q,
+      pageToken,
+    } = req.query;
+
+    console.log("🔍 Query:", {
       maxResults,
       labelIds,
       q,
       pageToken,
     });
 
-    // Step 3: Fetch from Google
-    console.log("🛰️ Step 3: Contacting Google API...");
+    // Step 3: Fetch ONE PAGE from Gmail
+    console.log("🛰️ Fetching Gmail page...");
 
     const emailData = await listEmails(accessToken, {
-      maxResults: maxResults || 50,
+      maxResults: maxResults || 20,
       labelIds,
       q,
       pageToken,
     });
 
     console.log(
-      `📩 Google response collected. Found ${emailData?.emails?.length || 0} messages.`
+      `✅ Gmail returned ${emailData.emails.length} emails`
     );
 
-    // =====================================================
-    // DEBUG GOOGLE RESPONSE
-    // =====================================================
-    console.log("\n================ GOOGLE RETURNED ================\n");
+    console.log(
+      "➡️ Next Page Token:",
+      emailData.nextPageToken
+    );
 
-    emailData.emails.slice(0, 10).forEach((email, index) => {
+    // Debug
+    console.log("\n========== GOOGLE PAGE ==========\n");
+
+    emailData.emails.forEach((email, index) => {
       console.log(
-        `${index + 1}. ${new Date(email.internalDate).toLocaleString()}`
+        `${index + 1}. ${email.subject}`
       );
-      console.log(`   Subject : ${email.subject}`);
-      console.log(`   Sender  : ${email.from}`);
-      console.log("-------------------------------------------");
     });
 
-    // Step 4: Save to PostgreSQL
-    if (emailData?.emails?.length > 0) {
-      console.log("💾 Step 4: Syncing emails into PostgreSQL...");
+    // Step 4: Save AI + Database
+    if (emailData.emails.length > 0) {
+      console.log("💾 Syncing into PostgreSQL...");
 
-      await syncEmailsToDatabase(user.id, emailData.emails);
+      await syncEmailsToDatabase(
+        user.id,
+        emailData.emails
+      );
 
       console.log("✅ Database sync complete.");
-    } else {
-      console.log("⚠️ No emails returned from Google.");
     }
 
-    // Step 5: Read back from database
-    console.log("🔍 Step 5: Reading emails from PostgreSQL...");
-
-    const dbEmails = await prisma.email.findMany({
-      where: {
-        userId: user.id,
-      },
-      orderBy: {
-        receivedAt: "desc",
-      },
-      take: maxResults ? parseInt(maxResults) : 50,
-    });
-
-    console.log(`✅ Database returned ${dbEmails.length} emails.`);
-
-    // =====================================================
-    // DEBUG DATABASE RESPONSE
-    // =====================================================
-    console.log("\n================ DATABASE RETURNED ================\n");
-
-    dbEmails.slice(0, 10).forEach((email, index) => {
-      console.log(
-        `${index + 1}. ${new Date(email.receivedAt).toLocaleString()}`
-      );
-      console.log(`   Subject : ${email.subject}`);
-      console.log(`   Sender  : ${email.sender}`);
-      console.log("-------------------------------------------");
-    });
-
-    // Step 6: Return to frontend
+    // Step 5:
+    // IMPORTANT:
+    // Return the Gmail page directly.
+    // DO NOT re-read the first 20 emails from PostgreSQL.
     return res.json({
-      emails: dbEmails,
-      nextPageToken: emailData.nextPageToken || null,
+      emails: emailData.emails,
+      nextPageToken:
+        emailData.nextPageToken || null,
     });
 
   } catch (err) {
-    console.error("❌ CRITICAL ERROR:", err);
+    console.error("❌ PIPELINE ERROR");
+    console.error(err);
 
     return res.status(500).json({
-      error: "Pipeline broken",
-      details: err.message,
+      error: err.message,
     });
   }
 }
