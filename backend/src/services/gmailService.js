@@ -1,3 +1,5 @@
+import { ARCHIVE_QUERY } from "../constants/mailboxConstants.js";
+
 export async function listEmails(accessToken, params = {}) {
   let advancedQuery = params.q || "";
 
@@ -18,11 +20,20 @@ export async function listEmails(accessToken, params = {}) {
   // Build query params
   const urlParams = new URLSearchParams();
   urlParams.append("maxResults", params.maxResults || "50");
-  
+
+  // Handle Archive virtual mailbox
+  if (params.labelIds === "ARCHIVE") {
+    // Archive is translated to a Gmail query, not a label
+    advancedQuery = advancedQuery
+      ? `${advancedQuery} ${ARCHIVE_QUERY}`
+      : ARCHIVE_QUERY;
+  }
+
   if (advancedQuery) urlParams.append("q", advancedQuery);
   if (params.pageToken) urlParams.append("pageToken", params.pageToken);
   // If it's a standard label (like INBOX, STARRED), append it
-  if (params.labelIds && !String(params.labelIds).toUpperCase().startsWith("CATEGORY_")) {
+  // Note: ARCHIVE is handled above and never sent as labelIds
+  if (params.labelIds && !String(params.labelIds).toUpperCase().startsWith("CATEGORY_") && params.labelIds !== "ARCHIVE") {
     urlParams.append("labelIds", params.labelIds);
   }
 

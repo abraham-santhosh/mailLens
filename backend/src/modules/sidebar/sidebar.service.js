@@ -1,3 +1,5 @@
+import { ARCHIVE_QUERY } from "../../constants/mailboxConstants.js";
+
 export async function getSidebarCounts(accessToken) {
   async function getCount(labelId, query = "") {
     const params = new URLSearchParams();
@@ -30,7 +32,7 @@ export async function getSidebarCounts(accessToken) {
     return Number(data.resultSizeEstimate || 0);
   }
 
-  const [inbox, starred, important, sent, drafts, spam, trash, unread] =
+  const [inbox, starred, important, sent, drafts, spam, trash, unread, archive] =
     await Promise.all([
       getCount("INBOX"),
       getCount("STARRED"),
@@ -40,6 +42,8 @@ export async function getSidebarCounts(accessToken) {
       getCount("SPAM"),
       getCount("TRASH"),
       getCount(null, "is:unread"),
+      // Archive: emails not in INBOX, TRASH, SPAM, SENT, or DRAFTS
+      getCount(null, ARCHIVE_QUERY),
     ]);
 
   return {
@@ -51,5 +55,6 @@ export async function getSidebarCounts(accessToken) {
     spam,
     trash,
     unread,
+    archive,
   };
 }

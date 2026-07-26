@@ -40,6 +40,7 @@ if (pageToken) {
 if (currentCategory) {
   params.labelIds = currentCategory;
 } else {
+  // Archive is handled by backend translation, just pass it as labelIds
   params.labelIds = currentLabel;
 }
 

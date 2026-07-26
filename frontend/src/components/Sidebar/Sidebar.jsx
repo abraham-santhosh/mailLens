@@ -33,6 +33,12 @@ const menu = [
     key: "inbox",
   },
   {
+    icon: Inbox,
+    label: "Archive",
+    gmailLabel: "ARCHIVE",
+    key: "archive",
+  },
+  {
     icon: Star,
     label: "Starred",
     gmailLabel: "STARRED",
