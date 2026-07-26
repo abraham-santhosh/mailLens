@@ -17,6 +17,18 @@ export async function listEmails(accessToken, params = {}) {
       : `category:${category}`;
   }
 }
+
+  // Handle explicit category parameter (for INBOX + category combinations)
+  if (params.category && String(params.category).startsWith("CATEGORY_")) {
+    const category = String(params.category)
+      .replace("CATEGORY_", "")
+      .toLowerCase();
+
+    advancedQuery = advancedQuery
+      ? `${advancedQuery} category:${category}`
+      : `category:${category}`;
+  }
+
   // Build query params
   const urlParams = new URLSearchParams();
   urlParams.append("maxResults", params.maxResults || "50");

@@ -36,9 +36,10 @@ if (pageToken) {
   params.pageToken = pageToken;
 }
 
-// Category filter only when selected
-if (currentCategory) {
-  params.labelIds = currentCategory;
+// Category filter only when selected AND in INBOX
+if (currentCategory && currentLabel === "INBOX") {
+  params.labelIds = currentLabel;
+  params.category = currentCategory;
 } else {
   // Archive is handled by backend translation, just pass it as labelIds
   params.labelIds = currentLabel;
