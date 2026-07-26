@@ -10,6 +10,8 @@ import { RefreshCcw } from "lucide-react";
 
 export default function TopBar() {
   const {
+    searchInput,
+    setSearchInput,
     searchQuery,
     setSearchQuery,
   } = useMail();
@@ -28,8 +30,13 @@ export default function TopBar() {
 
             <input
               type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  setSearchQuery(searchInput);
+                }
+              }}
               placeholder="Search emails, senders, keywords..."
               className="ml-4 flex-1 bg-transparent text-sm text-white placeholder:text-zinc-500 outline-none"
             />

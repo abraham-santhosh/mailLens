@@ -10,6 +10,7 @@ export function MailProvider({ children }) {
  const [currentCategory, setCurrentCategory] = useState(null);
 
   // Search
+  const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
 
   // Selected Email
@@ -31,6 +32,8 @@ export function MailProvider({ children }) {
     currentCategory,
     setCurrentCategory,
 
+    searchInput,
+    setSearchInput,
     searchQuery,
     setSearchQuery,
 

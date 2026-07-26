@@ -10,7 +10,6 @@ export default function useEmails() {
   const [hasMore, setHasMore] = useState(true);
 
   const { currentLabel, currentCategory, searchQuery } = useMail();
-  const debouncedSearch = useDebounce(searchQuery, 400);
 
   async function loadEmails(pageToken = null) {
     if (loading) return;
@@ -28,8 +27,8 @@ export default function useEmails() {
   maxResults: "20",
 };
 
-if (debouncedSearch) {
-  params.q = debouncedSearch;
+if (searchQuery) {
+  params.q = searchQuery;
 }
 
 if (pageToken) {
