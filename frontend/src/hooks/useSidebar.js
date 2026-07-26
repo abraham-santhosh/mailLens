@@ -4,13 +4,13 @@ import { fetchSidebar } from "../services/api";
 export default function useSidebar() {
   const [counts, setCounts] = useState({
     inbox: 0,
-    archive: 0,
+    archive: null,
     starred: 0,
     important: 0,
-    sent: 0,
+    sent: null,
     drafts: 0,
     spam: 0,
-    trash: 0,
+    trash: null,
     unread: 0,
   });
 

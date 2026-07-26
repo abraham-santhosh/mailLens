@@ -165,16 +165,18 @@ export default function Sidebar() {
                 </span>
               </div>
 
-              {/* ✅ Dynamic count */}
-              <span
-                className={`text-sm ${
-                  isActive
-                    ? "text-blue-300"
-                    : "text-zinc-400"
-                }`}
-              >
-                {counts[item.key] ?? 0}
-              </span>
+              {/* Dynamic count - only show if > 0 */}
+              {counts[item.key] > 0 && (
+                <span
+                  className={`text-sm ${
+                    isActive
+                      ? "text-blue-300"
+                      : "text-zinc-400"
+                  }`}
+                >
+                  {counts[item.key]}
+                </span>
+              )}
             </button>
           );
         })}
