@@ -6,14 +6,9 @@ Ask **“Where’s my headphones refund?”** and Hex searches Gmail, points to 
 
 ## Screenshots
 
-![Ask Hex above the MailLens inbox with category filters and Waiting for navigation](docs/screenshots/inbox.png)
-
-<details>
-<summary>Sign in with Google</summary>
-
 ![MailLens Google sign-in screen](docs/screenshots/sign-in.png)
 
-</details>
+![Ask Hex above the MailLens inbox with category filters and Waiting for navigation](docs/screenshots/inbox.png)
 
 ## What you can do
 
