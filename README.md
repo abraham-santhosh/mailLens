@@ -4,6 +4,17 @@ MailLens is a Gmail workspace built around **Hex**, an AI assistant that investi
 
 Ask **“Where’s my headphones refund?”** and Hex searches Gmail, points to the messages that support its findings, and prepares a follow-up. After you approve and send it, Hex can surface new replies in the tracked case.
 
+## Screenshots
+
+![Ask Hex above the MailLens inbox with category filters and Waiting for navigation](docs/screenshots/inbox.png)
+
+<details>
+<summary>Sign in with Google</summary>
+
+![MailLens Google sign-in screen](docs/screenshots/sign-in.png)
+
+</details>
+
 ## What you can do
 
 - **Ask Hex** to investigate a request, continue the conversation, or draft and revise an email in plain language.
