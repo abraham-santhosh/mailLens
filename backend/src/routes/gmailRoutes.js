@@ -1,9 +1,10 @@
 import express from "express";
-import { getEmails, getEmailById } from "../controllers/gmailController.js";
+import { getEmails, getEmailById, getAttachment } from "../controllers/gmailController.js";
 
 const router = express.Router();
 
 router.get("/emails", getEmails);
-router.get("/emails/:id", getEmailById); // 🚀 Handles GET requests for single emails
+router.get("/emails/:id", getEmailById);
+router.get("/emails/:messageId/attachments/:attachmentId", getAttachment);
 
 export default router;

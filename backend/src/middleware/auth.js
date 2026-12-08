@@ -1,7 +1,7 @@
 export function authenticateToken(req, res, next) {
   const authHeader = req.headers.authorization;
   
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+  if (!/^Bearer \S+$/.test(authHeader || "")) {
     return res.status(401).json({ error: "Access token required" });
   }
 

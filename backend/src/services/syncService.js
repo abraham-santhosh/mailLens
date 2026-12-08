@@ -1,92 +1,56 @@
+import { createHash } from "node:crypto";
 import prisma from "../prisma/prisma.js";
 import { google } from "googleapis";
 import { getOAuth2Client } from "../config/gmail.js";
-import { processEmailWithAI } from "./aiService.js";
+
+const identities = new Map();
+
+export async function getGoogleProfile(accessToken) {
+  const auth = getOAuth2Client(accessToken);
+  if (process.env.NODE_ENV === "production") {
+    const info = await auth.getTokenInfo(accessToken).catch(() => null);
+    if (!info || info.aud !== process.env.CLIENT_ID) {
+      throw Object.assign(new Error("Invalid MailLens Google token"), { status: 401 });
+    }
+  }
+  const { data } = await google.oauth2({ auth, version: "v2" }).userinfo.get();
+  return data;
+}
 
 export async function syncUser(accessToken) {
-  console.log("Sync user started");
-  const oauth2 = getOAuth2Client(accessToken);
-
-  const oauth2Api = google.oauth2({
-    auth: oauth2,
-    version: "v2",
-  });
-
-  const { data } = await oauth2Api.userinfo.get();
-  console.log("Google User Data:", data);
-
+  const key = createHash("sha256").update(accessToken).digest("hex");
+  const existing = identities.get(key);
+  if (existing?.until > Date.now()) return prisma.user.findUniqueOrThrow({ where: { id: existing.id } });
+  const data = await getGoogleProfile(accessToken);
+  const profile = { name: data.name, picture: data.picture };
   const user = await prisma.user.upsert({
-    where: {
-      email: data.email,
-    },
-    update: {
-      name: data.name,
-      picture: data.picture,
-    },
-    create: {
-      googleId: data.id,
-      email: data.email,
-      name: data.name,
-      picture: data.picture,
-    },
+    where: { googleId: data.id },
+    update: { email: data.email, ...profile },
+    create: { googleId: data.id, email: data.email, ...profile },
   });
-
+  if (identities.size >= 2000) identities.delete(identities.keys().next().value);
+  identities.set(key, { id: user.id, until: Date.now() + 30_000 });
   return user;
 }
 
-// 🚀 FIXED: Isolated try/catch inside a sequential loop to prevent unique constraint crashes
-export async function syncEmailsToDatabase(userId, fetchedEmails) {
-  console.log(`Syncing ${fetchedEmails.length} emails to database for user ID: ${userId}`);
-  
-  const savedEmails = [];
+export async function syncEmailsToDatabase(userId, emails) {
+  await Promise.all(emails.map(async email => {
+    const data = {
+      threadId: email.threadId,
+      sender: email.from,
+      subject: email.subject,
+      snippet: email.snippet,
+      unread: email.unread,
+      starred: email.starred,
+      labels: email.labels,
+      receivedAt: new Date(email.internalDate),
+      category: email.labels.find(label => label.startsWith("CATEGORY_")) || "CATEGORY_PERSONAL",
+    };
 
-  for (const email of fetchedEmails) {
-    try {
-      // Process email with AI
-      const aiData = await processEmailWithAI(email);
-
-      const saved = await prisma.email.upsert({
-        where: {
-          gmailId: email.id,
-        },
-        update: {
-          sender: email.from,
-          subject: email.subject,
-          snippet: email.snippet,
-          unread: email.unread,
-          starred: email.starred,
-          labels: email.labels,
-          category: aiData.category,
-          priority: aiData.priority,
-          aiSummary: aiData.summary,
-          hasActionItem: aiData.actionItems.hasAction,
-          hasDeadline: aiData.deadline.hasDeadline,
-          hasMeeting: aiData.meeting.hasMeeting,
-        },
-        create: {
-          gmailId: email.id,
-          userId: userId,
-          sender: email.from,
-          subject: email.subject,
-          snippet: email.snippet,
-          unread: email.unread,
-          starred: email.starred,
-          labels: email.labels,
-          receivedAt: new Date(email.internalDate),
-          category: aiData.category,
-          priority: aiData.priority,
-          aiSummary: aiData.summary,
-          hasActionItem: aiData.actionItems.hasAction,
-          hasDeadline: aiData.deadline.hasDeadline,
-          hasMeeting: aiData.meeting.hasMeeting,
-        },
-      });
-      savedEmails.push(saved);
-    } catch (dbError) {
-      // Catch unique constraint or race condition errors safely per record
-      console.warn(`Record skip or parallel catch for gmailId ${email.id}:`, dbError.message);
-    }
-  }
-
-  return savedEmails;
+    await prisma.email.upsert({
+      where: { userId_gmailId: { userId, gmailId: email.id } },
+      update: data,
+      create: { ...data, userId, gmailId: email.id },
+    });
+  }));
 }

@@ -1,9 +1,11 @@
-const API_BASE = "http://localhost:5000/api";
+import { API_BASE } from "./config";
 
 export async function getEmailList(params = {}) {
+  console.log("🔍 gmail.js getEmailList called with params:", params);
   const token = localStorage.getItem("gmail_access_token");
   
-  const url = new URL(`${API_BASE}/emails`);
+  const url = new URL(`${API_BASE}/emails`, window.location.origin);
+  console.log("🔍 Request URL:", url.toString());
   
   Object.entries(params).forEach(([key, value]) => {
     if (value) url.searchParams.append(key, value);
@@ -15,14 +17,18 @@ export async function getEmailList(params = {}) {
     },
   });
 
+  console.log("🔍 Backend response status:", response.status);
+
   if (!response.ok) {
     throw new Error("Failed to fetch emails");
   }
 
-  return response.json();
+  const result = await response.json();
+  console.log("🔍 Backend response data:", result);
+  return result;
 }
 
-export async function getEmail(id) {
+export async function getEmail(id, signal) {
   const token = localStorage.getItem("gmail_access_token");
 
   const response = await fetch(
@@ -31,6 +37,7 @@ export async function getEmail(id) {
       headers: {
         Authorization: `Bearer ${token}`,
       },
+      signal
     }
   );
 
@@ -39,6 +46,41 @@ export async function getEmail(id) {
   }
 
   return response.json();
+}
+
+export async function getAttachment(messageId, attachmentId, filename) {
+  const token = localStorage.getItem("gmail_access_token");
+
+  const url = new URL(`${API_BASE}/emails/${messageId}/attachments/${attachmentId}`, window.location.origin);
+  if (filename) {
+    url.searchParams.append('filename', filename);
+  }
+
+  const response = await fetch(url.toString(), {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error("Failed to fetch attachment");
+  }
+
+  // TRACE: Log HTTP response headers for debugging
+  console.log("ATTACHMENT HTTP RESPONSE", {
+    contentType: response.headers.get("content-type"),
+    contentDisposition: response.headers.get("content-disposition"),
+  });
+
+  const blob = await response.blob();
+
+  // TRACE: Log blob details for debugging
+  console.log("ATTACHMENT BLOB", {
+    type: blob.type,
+    size: blob.size,
+  });
+
+  return blob;
 }
 
 // -----------------------------

@@ -1,108 +1,81 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useMail } from "../context/MailContext";
-import useDebounce from "./useDebounce";
 import { fetchEmails } from "../services/api";
 
 export default function useEmails() {
-  const [emails, setEmails] = useState([]);
-  const [nextPageToken, setNextPageToken] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [hasMore, setHasMore] = useState(true);
-
+  const [page, setPage] = useState(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const request = useRef(null);
   const { currentLabel, currentCategory, searchQuery } = useMail();
+  const category = currentLabel === "INBOX" ? currentCategory : null;
+  const mailbox = JSON.stringify([currentLabel, category, searchQuery]);
 
-  async function loadEmails(pageToken = null) {
-    if (loading) return;
+  const loadEmails = useCallback((pageToken, controller) => {
+    return fetchEmails({
+      maxResults: 20,
+      labelIds: currentLabel,
+      category,
+      q: searchQuery,
+      pageToken,
+    }, controller.signal).then(data => {
+      if (controller.signal.aborted) return;
 
-    if (!pageToken) {
-      setEmails([]);
-      setNextPageToken(null);
-      setHasMore(true);
-    }
-
-    setLoading(true);
-
-    try {
-         const params = {
-  maxResults: "20",
-};
-
-if (searchQuery) {
-  params.q = searchQuery;
-}
-
-if (pageToken) {
-  params.pageToken = pageToken;
-}
-
-// Category filter only when selected AND in INBOX
-if (currentCategory && currentLabel === "INBOX") {
-  params.labelIds = currentLabel;
-  params.category = currentCategory;
-} else {
-  // Archive is handled by backend translation, just pass it as labelIds
-  params.labelIds = currentLabel;
-}
-
-      const data = await fetchEmails(params);
-
-      if (!data.emails || data.emails.length === 0) {
-        setHasMore(false);
-        return;
+      setPage(previous => {
+        if (!pageToken || previous?.mailbox !== mailbox) return { mailbox, ...data };
+        const seen = new Set(previous.emails.map(email => email.id));
+        return {
+          mailbox,
+          emails: [...previous.emails, ...data.emails.filter(email => !seen.has(email.id))],
+          nextPageToken: data.nextPageToken,
+        };
+      });
+    }).catch(error => {
+      if (controller.signal.aborted) return;
+      console.error("Failed to load emails:", error.message);
+      if (!pageToken) setPage({ mailbox, emails: [], nextPageToken: null });
+    }).finally(() => {
+      if (request.current === controller) {
+        request.current = null;
+        if (pageToken) setLoadingMore(false);
       }
-
-      setEmails((prev) => (pageToken ? [...prev, ...data.emails] : data.emails));
-      setNextPageToken(data.nextPageToken);
-      setHasMore(Boolean(data.nextPageToken));
-    } catch (err) {
-      console.error("Failed to load emails:", err);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function toggleEmailStar(id) {
-    const currentEmail = emails.find((e) => e.id === id);
-    if (!currentEmail) return;
-
-    setEmails((prev) =>
-      prev.map((email) => (email.id === id ? { ...email, starred: !email.starred } : email))
-    );
-
-    try {
-      // TODO: Implement backend endpoint for starring
-      console.log("Toggle star:", id, !currentEmail.starred);
-    } catch (err) {
-      console.error(err);
-      setEmails((prev) =>
-        prev.map((email) => (email.id === id ? { ...email, starred: currentEmail.starred } : email))
-      );
-    }
-  }
+    });
+  }, [category, currentLabel, mailbox, searchQuery]);
 
   useEffect(() => {
-    let isMounted = true;
-    
-    const load = async () => {
-      if (isMounted) {
-        await loadEmails();
-      }
-    };
-    
-    load();
-    
+    const controller = new AbortController();
+    request.current = controller;
+    void loadEmails(null, controller);
     return () => {
-      isMounted = false;
+      request.current?.abort();
+      request.current = null;
     };
-  }, [currentLabel, currentCategory, debouncedSearch]);
+  }, [loadEmails]);
+
+  const currentPage = page?.mailbox === mailbox ? page : null;
+
+  async function loadMore() {
+    if (!currentPage?.nextPageToken || request.current) return;
+    const controller = new AbortController();
+    request.current = controller;
+    setLoadingMore(true);
+    await loadEmails(currentPage.nextPageToken, controller);
+    if (controller.signal.aborted) setLoadingMore(false);
+  }
+
+  function toggleEmailStar(id) {
+    setPage(previous => previous ? {
+      ...previous,
+      emails: previous.emails.map(email => email.id === id ? { ...email, starred: !email.starred } : email),
+    } : null);
+  }
 
   return {
-    emails,
-    loading,
-    hasMore,
-    loadMore: () => {
-      if (nextPageToken) loadEmails(nextPageToken);
-    },
+    emails: currentPage?.emails || [],
+    loading: !currentPage || loadingMore,
+    loadingInitial: !currentPage,
+    loadingMore,
+    hasMore: Boolean(currentPage?.nextPageToken),
+    loadMore,
     toggleEmailStar,
   };
 }

@@ -1,15 +1,16 @@
-const API_BASE = "http://localhost:5000/api";
+import { API_BASE } from "./config";
 
-export async function fetchEmails(params = {}) {
+export async function fetchEmails(params = {}, signal) {
   const token = localStorage.getItem("gmail_access_token");
-  
-  const url = new URL(`${API_BASE}/emails`);
-  
+
+  const url = new URL(`${API_BASE}/emails`, window.location.origin);
+
   Object.entries(params).forEach(([key, value]) => {
     if (value) url.searchParams.append(key, value);
   });
 
   const response = await fetch(url.toString(), {
+    signal,
     headers: {
       Authorization: `Bearer ${token}`,
     },
@@ -56,7 +57,7 @@ export async function fetchAnalytics() {
 export async function fetchSidebar() {
   const token = localStorage.getItem("gmail_access_token");
 
-  const response = await fetch("http://localhost:5000/api/sidebar", {
+  const response = await fetch(API_BASE + "/sidebar", {
     headers: {
       Authorization: `Bearer ${token}`,
     },
@@ -64,53 +65,6 @@ export async function fetchSidebar() {
 
   if (!response.ok) {
     throw new Error("Failed to fetch sidebar");
-  }
-
-  return response.json();
-}
-export async function fetchAISummary() {
-  const token = localStorage.getItem("gmail_access_token");
-  
-  const response = await fetch(`${API_BASE}/ai/summary`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
-
-  if (!response.ok) {
-    throw new Error(`Failed to fetch AI summary: ${response.statusText}`);
-  }
-
-  return response.json();
-}
-
-export async function fetchSmartReplies(emailId) {
-  const token = localStorage.getItem("gmail_access_token");
-  
-  const response = await fetch(`${API_BASE}/ai/smart-replies/${emailId}`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
-
-  if (!response.ok) {
-    throw new Error(`Failed to fetch smart replies: ${response.statusText}`);
-  }
-
-  return response.json();
-}
-
-export async function fetchDailyDigest() {
-  const token = localStorage.getItem("gmail_access_token");
-  
-  const response = await fetch(`${API_BASE}/ai/daily-digest`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
-
-  if (!response.ok) {
-    throw new Error(`Failed to fetch daily digest: ${response.statusText}`);
   }
 
   return response.json();

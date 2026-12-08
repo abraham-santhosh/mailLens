@@ -16,15 +16,11 @@ export default function useSidebar() {
 
   const [loading, setLoading] = useState(true);
 
-  async function loadSidebar() {
-    try {
-      const data = await fetchSidebar();
-      setCounts(data);
-    } catch (err) {
-      console.error("Sidebar Error:", err);
-    } finally {
-      setLoading(false);
-    }
+  function loadSidebar() {
+    return fetchSidebar()
+      .then(setCounts)
+      .catch(error => console.error("Sidebar Error:", error))
+      .finally(() => setLoading(false));
   }
 
   useEffect(() => {

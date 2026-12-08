@@ -12,8 +12,9 @@ export default function TopBar() {
   const {
     searchInput,
     setSearchInput,
-    searchQuery,
     setSearchQuery,
+    showAI,
+    setShowAI,
   } = useMail();
 
   return (
@@ -53,14 +54,14 @@ export default function TopBar() {
         <div className="flex items-center gap-5">
 
           {/* AI Button */}
-          <button className="group flex items-center gap-2 rounded-2xl border border-violet-500/40 bg-gradient-to-r from-violet-900/30 to-blue-900/20 px-5 py-3 text-sm font-medium text-white shadow-[0_0_35px_rgba(139,92,246,0.28)] transition-all duration-300 hover:scale-[1.02] hover:border-violet-300 hover:shadow-[0_0_45px_rgba(139,92,246,0.55)]">
+          <button type="button" aria-expanded={showAI} onClick={() => setShowAI(!showAI)} className="group flex items-center gap-2 rounded-2xl border border-violet-500/40 bg-gradient-to-r from-violet-900/30 to-blue-900/20 px-5 py-3 text-sm font-medium text-white shadow-[0_0_35px_rgba(139,92,246,0.28)] transition-all duration-300 hover:scale-[1.02] hover:border-violet-300 hover:shadow-[0_0_45px_rgba(139,92,246,0.55)]">
 
             <Sparkles
               size={18}
               className="text-violet-300 transition group-hover:rotate-12"
             />
 
-            Ask MailLens AI
+            {showAI ? "Close AI" : "Ask MailLens AI"}
 
           </button>
 

@@ -1,30 +1,17 @@
-import { useEffect, useState } from "react";
-
+import { useState } from "react";
 import Dashboard from "./pages/Dashboard";
-import LoadingScreen from "./components/LoadingScreen/LoadingScreen";
 import Auth from "./components/Auth/Auth";
 
-function App() {
-  const [loading, setLoading] = useState(true);
-  const [loggedIn, setLoggedIn] = useState(false);
+export default function App() {
+  const [loggedIn, setLoggedIn] = useState(() =>
+    Boolean(localStorage.getItem("gmail_access_token"))
+    && Number(localStorage.getItem("gmail_token_expires_at")) > Date.now());
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setLoading(false);
-    }, 3000);
-
-    return () => clearTimeout(timer);
-  }, []);
-
-  if (loading) {
-    return <LoadingScreen />;
+  function logout() {
+    localStorage.removeItem("gmail_access_token");
+    localStorage.removeItem("gmail_token_expires_at");
+    window.location.reload();
   }
 
-  if (!loggedIn) {
-    return <Auth onLogin={() => setLoggedIn(true)} />;
-  }
-
-  return <Dashboard />;
+  return loggedIn ? <Dashboard onLogout={logout} /> : <Auth onLogin={() => setLoggedIn(true)} />;
 }
-
-export default App;

@@ -1,43 +1,31 @@
+import { useState } from "react";
 import { useGoogleLogin } from "@react-oauth/google";
+import { Mail } from "lucide-react";
 
 export default function Auth({ onLogin }) {
+  const [error, setError] = useState("");
   const login = useGoogleLogin({
-      scope:
-"openid email profile https://www.googleapis.com/auth/gmail.modify https://www.googleapis.com/auth/gmail.send",
-
-    onSuccess: async (tokenResponse) => {
-      console.log("Login Successful");
-      console.log(tokenResponse);
-
-      // Save the access token
-      localStorage.setItem(
-        "gmail_access_token",
-        tokenResponse.access_token
-      );
-
-      // Move to the Dashboard
+    scope: "openid email profile https://www.googleapis.com/auth/gmail.readonly",
+    onSuccess: ({ access_token: token, expires_in: seconds }) => {
+      localStorage.setItem("gmail_access_token", token);
+      localStorage.setItem("gmail_token_expires_at", String(Date.now() + Number(seconds) * 1000));
       onLogin();
     },
-
-    onError: () => {
-      console.log("Login Failed");
-    },
+    onError: () => setError("Google sign-in didn’t finish. Please try again."),
+    onNonOAuthError: () => setError("The sign-in window closed. Please try again."),
   });
-
   return (
-    <div className="flex h-screen items-center justify-center bg-[#07090D]">
-      <div className="rounded-3xl border border-zinc-800 bg-[#0C0F14] p-10 shadow-2xl">
-        <h1 className="mb-6 text-3xl font-bold text-white">
-          Welcome to MailLens
-        </h1>
-
-        <button
-          onClick={() => login()}
-          className="rounded-xl bg-white px-6 py-3 font-semibold text-black transition hover:scale-[1.02]"
-        >
-          Sign in with Google
-        </button>
-      </div>
-    </div>
+    <main className="auth-paper">
+      <section className="paper-work space-y-4">
+        <div className="stamp-icon"><Mail size={22} /></div>
+        <h1>MailLens</h1>
+        <p className="ink-muted">Summarize, search, and work through your Gmail in one notebook.</p>
+        <button type="button" className="paper-button" onClick={() => {
+          setError("");
+          login();
+        }}>Sign in with Google</button>
+        {error && <p className="ink-error text-sm" role="alert">{error}</p>}
+      </section>
+    </main>
   );
 }

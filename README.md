@@ -1,45 +1,17 @@
-# MailLens - AI-Powered Email Intelligence
+# MailLens
 
-MailLens is a full-stack SaaS application that transforms your Gmail inbox into an intelligent, AI-powered productivity tool. It automatically categorizes emails, detects priorities, extracts action items, and provides actionable insights.
+MailLens is a Gmail workspace built around **Hex**, an AI assistant that investigates email threads, prepares drafts for approval, and tracks pending replies and deadlines in a dedicated **Waiting for** view.
+
+Ask **“Where’s my headphones refund?”** and Hex searches related Gmail threads, links to the messages that support its findings, and prepares a follow-up. When you send it, Hex can check the thread for replies and show what is still pending.
 
 ## Features
 
-### Core Features
-- ✅ Google OAuth Authentication
-- ✅ Gmail API Integration
-- ✅ Real-time Email Sync
-- ✅ Email Pagination & Search
-- ✅ Labels & Categories
-- ✅ Read/Unread, Star, Archive
-- ✅ Thread View
-- ✅ Attachment Support
+- **Ask Hex** in plain language, continue the conversation, and review linked email sources.
+- **Compose and follow up** with editable instructions and explicit approval of the recipient, subject, and message before sending.
+- **Track open cases** with reply updates, follow-up dates, and an option to connect background Gmail access.
+- **Manage Gmail** with inbox search, quick summaries and reply drafts, and approval for bulk mailbox changes.
+- **Run AI locally** with Ollama or configure cloud providers with fallbacks and shared quotas. Direct Gmail search stays available without an AI provider.
 
-### AI Features
-- 🤖 AI Email Categorization (Personal, Promotions, Social, Updates, Forums)
-- 🤖 AI-Powered Email Summaries
-- 🤖 Priority Scoring (0-100)
-- 🤖 Smart Reply Suggestions
-- 🤖 Action Item Extraction
-- 🤖 Deadline Detection
-- 🤖 Meeting Detection
-- 🤖 Natural Language Search
-- 🤖 Daily Digest
-- 🤖 Weekly Summary
-
-### Analytics
-- 📊 Inbox Health Score
-- 📊 Category Breakdown Charts
-- 📊 Top Contacts
-- 📊 Email Trends (30 days)
-- 📊 Productivity Metrics
-
-### UI/UX
-- 🎨 Modern Dark Theme
-- 📱 Responsive Design
-- ⚡ Real-time Updates
-- 🎯 Category Tabs
-- 📌 Smart Views
-- 🏷️ Custom Labels
 
 ## Tech Stack
 
@@ -48,7 +20,7 @@ MailLens is a full-stack SaaS application that transforms your Gmail inbox into 
 - **Database**: PostgreSQL with Prisma ORM
 - **Authentication**: Google OAuth 2.0
 - **Email API**: Gmail API (googleapis)
-- **AI Engine**: Custom rule-based AI (extensible to OpenAI/Claude)
+- **AI Engine**: Gemini, Groq, Cerebras, and OpenRouter free-model routing
 
 ### Frontend
 - **Framework**: React 18 with Vite
@@ -110,12 +82,6 @@ mailLens/
 │   │   │   │   └── AIAssistant.jsx   # AI suggestions panel
 │   │   │   ├── Analytics/
 │   │   │   │   └── Analytics.jsx     # Analytics dashboard
-│   │   │   ├── DailySummary/
-│   │   │   │   └── DailySummary.jsx  # Daily email summary
-│   │   │   └── UpcomingReminders/
-│   │   │       └── UpcomingReminders.jsx # Deadline reminders
-│   │   ├── pages/
-│   │   │   └── Dashboard.jsx         # Main dashboard
 │   │   ├── hooks/
 │   │   │   ├── useEmails.js          # Email fetching hook
 │   │   │   └── useDebounce.js        # Debounce hook
@@ -139,7 +105,7 @@ mailLens/
 
 ### Prerequisites
 
-- Node.js (v18 or higher)
+- Node.js 22.12+ or Node.js 24 LTS
 - PostgreSQL (v12 or higher)
 - Google Cloud Console Account
 - Git
@@ -162,10 +128,10 @@ cd mailLens
    ```bash
    # Login to PostgreSQL
    psql -U postgres
-   
+
    # Create database
    CREATE DATABASE MailLensDB;
-   
+
    # Exit
    \q
    ```
@@ -183,24 +149,24 @@ cd mailLens
    ```
 
 3. **Configure environment variables**
-   
+
    Edit `backend/.env`:
    ```env
    # Database
    DATABASE_URL="postgresql://postgres:YOUR_PASSWORD@localhost:5432/MailLensDB"
-   
+
    # Google OAuth (Get from Google Cloud Console)
    CLIENT_ID=your-client-id.apps.googleusercontent.com
    CLIENT_SECRET=your-client-secret
    REDIRECT_URI=http://localhost:5173
-   
+
    # Server
    PORT=5000
    NODE_ENV=development
    ```
 
 4. **Set up Google OAuth**
-   
+
    - Go to [Google Cloud Console](https://console.cloud.google.com/apis/credentials)
    - Create a new project or select existing
    - Enable Gmail API:
@@ -210,26 +176,33 @@ cd mailLens
      - Go to "APIs & Services" > "Credentials"
      - Click "Create Credentials" > "OAuth client ID"
      - Application type: "Web application"
-     - Authorized redirect URIs: `http://localhost:5173`
+     - Authorized JavaScript origins and Authorized redirect URIs: `http://localhost:5173`
      - Copy the Client ID and Client Secret to your `.env` file
 
-5. **Initialize database**
+5. **Configure AI providers**
+
+   For on-device AI, run Ollama and set `OLLAMA_MODEL` to an installed model such as `qwen3.5:9b`. Leave cloud keys blank to keep inference on this computer. Ollama runs first when configured. The first request can take longer while the model loads.
+
+   For cloud AI, see `backend/.env.example` for provider keys and model IDs. Set at least one key from a free-tier account or project. Configure two or more providers for automatic fallback. Leave billing disabled for cloud projects where you want a hard zero-cost limit. OpenRouter is pinned to its free router. Provider quotas and data-use terms vary.
+
+
+6. **Initialize database**
    ```bash
    # Generate Prisma client
    npx prisma generate
-   
+
    # Run migrations
-   npx prisma migrate dev --name init
-   
+   npx prisma migrate deploy
+
    # (Optional) Open Prisma Studio to view database
    npx prisma studio
    ```
 
-6. **Start backend server**
+7. **Start backend server**
    ```bash
    npm run dev
    ```
-   
+
    Server will run on `http://localhost:5000`
 
 ### Step 4: Frontend Setup
@@ -245,7 +218,7 @@ cd mailLens
    ```
 
 3. **Configure environment variables**
-   
+
    Edit `frontend/.env`:
    ```env
    VITE_GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
@@ -255,7 +228,7 @@ cd mailLens
    ```bash
    npm run dev
    ```
-   
+
    Frontend will run on `http://localhost:5173`
 
 ### Step 5: Access the Application
@@ -272,9 +245,15 @@ cd mailLens
 - `GET /api/emails/:id` - Fetch single email
 
 ### AI
-- `GET /api/ai/summary` - Get AI summary of recent emails
-- `GET /api/ai/smart-replies/:emailId` - Get smart reply suggestions
-- `GET /api/ai/daily-digest` - Get daily email digest
+
+- `POST /api/ai/insights/:emailId` analyzes one email or its conversation
+- `POST /api/ai/reply/:emailId` returns an editable reply draft
+- `POST /api/ai/search` translates natural language into a Gmail query
+- `POST /api/ai/chat` answers from retrieved messages
+- `GET /api/ai/workspace` returns cached inbox analysis, preferences, and the latest briefing
+- `PUT /api/ai/preferences` updates background analysis and the briefing schedule
+- `POST /api/ai/briefing-gmail` and `DELETE /api/ai/briefing-gmail` connect or disconnect offline inbox access
+
 
 ### Analytics
 - `GET /api/analytics` - Get comprehensive analytics
@@ -312,37 +291,16 @@ cd mailLens
 - `receivedAt` - Email timestamp
 - `syncedAt` - Sync timestamp
 
-## AI Features Explained
+## Using MailLens AI
 
-### Email Categorization
-Emails are automatically categorized into:
-- **CATEGORY_PERSONAL**: Personal emails
-- **CATEGORY_PROMOTIONS**: Sales, offers, discounts
-- **CATEGORY_SOCIAL**: Social media notifications
-- **CATEGORY_UPDATES**: Notifications, alerts
-- **CATEGORY_FORUMS**: Forum discussions
+Open an email and use **Analyze** for a summary, priority, sentiment, and action items. Select **Conversation** to include the latest messages in the thread. The reply generator produces a draft you can edit and copy into Gmail.
 
-### Priority Scoring
-Priority is calculated based on:
-- Keywords (urgent, important, asap, deadline, etc.)
-- Unread status
-- Starred status
-- Meeting/action item detection
+Open **Ask MailLens AI** to search with ordinary language or ask questions grounded in recent matching Gmail threads. Results link to the original messages. The same panel shows cached action items and priority from recent inbox previews when background analysis is enabled.
 
-### Action Item Detection
-Identifies emails requiring action using keywords:
-- "please", "need", "required", "action", "review", "approve", "complete", "submit"
+For a daily briefing, enable it in the AI panel, choose your local time and IANA timezone, and save. The running worker checks due schedules in batches and the result appears in the dashboard. **Connect offline Gmail** lets the backend read fresh inbox previews while the web app is closed. Without that connection, it uses previously synced previews. The backend encrypts the offline token using the OAuth client secret. Reconnect offline Gmail after rotating that secret.
 
-### Deadline Detection
-Patterns detected:
-- "by Monday/Tuesday/etc."
-- "deadline: [date]"
-- "due by [date]"
-- "by [date]"
+Email retrieval is independent of AI. Message and draft results are cached per account. Background analysis and briefings are opt-in. AI actions send the necessary question or email text to the configured providers. Provider fallback is Gemini, Groq, Cerebras, then OpenRouter, skipping missing keys and temporary cooldowns. If every provider is unavailable, existing email browsing and ordinary Gmail search still work.
 
-### Meeting Detection
-Keywords:
-- "meeting", "call", "conference", "zoom", "teams", "calendar", "invite"
 
 ## Development
 
@@ -434,3 +392,24 @@ MIT
 ## Support
 
 For issues and questions, please open an issue on GitHub.
+## Deploying MailLens
+
+The root Dockerfile builds the React frontend and serves it from the same origin as the Express API. The Compose example runs a migration job, a web service, and a separate briefing worker. Set `VITE_GOOGLE_CLIENT_ID` and `DEPLOY_DATABASE_URL` in your deployment environment, then run `docker compose up --build -d`. The web service binds to loopback in Compose for use behind your HTTPS reverse proxy. Managed hosts can run the same image as separate web and worker services. Route traffic to ready web replicas using `/readyz`, and run `prisma migrate deploy` before routing traffic to a new release. Use `/healthz` for process liveness.
+
+Register your HTTPS origin in Google OAuth and use that exact origin for `REDIRECT_URI` (no trailing slash). Gmail read access is a restricted OAuth scope. Complete Google verification and the required security assessment for server-side processing before public enrollment. Review each configured provider's data-use terms for Gmail content. Enable `MAIL_AI_APPROVED=true` in production only when your deployment's use of Gmail data and the selected providers is approved. Use separate deployment credentials and a UTF-8, TLS-enabled PostgreSQL instance. An Ollama server for hosted deployments needs its own compute and a private network connection to the application.
+
+For each enabled production provider, set its key and corresponding `*_FREE_BUDGET` to four comma-separated positive integers. These are requests per minute, reserved tokens per minute, requests per UTC day, and reserved tokens per UTC day. Use accounts with billing disabled and caps below their actual quotas. Budgets and cooldowns are shared across instances through PostgreSQL. Reservation counts conservatively include input, output, and request overhead. The orchestrator skips unavailable capacity and can fall back to another configured provider. OpenRouter uses its free-only router. If the free pool is exhausted, uncached AI requests will be rejected and ordinary Gmail browsing still works.
+
+For high traffic, use an HTTPS load balancer with edge rate limiting, multiple web replicas, and a PostgreSQL connection pool sized for the deployment. Briefing workers can scale independently and claim scheduled accounts in bounded batches. Monitor database connections and latency, worker lag, Gmail quotas, and AI rejections. Measure sign-in, inbox, AI, and worker throughput with representative data before setting a public capacity target. A free model pool has finite throughput and cannot guarantee AI access for 100,000 users.
+
+- [Gmail OAuth scopes and verification](https://developers.google.com/workspace/gmail/api/auth/scopes)
+- [Google Workspace user data policy](https://developers.google.com/workspace/workspace-api-user-data-developer-policy)
+- [Gemini API rate limits](https://ai.google.dev/gemini-api/docs/rate-limits)
+
+## Using Hex
+
+Open **Ask Hex** and describe a goal. Hex searches Gmail, reviews related threads, and prepares findings with links to the original messages. It can suggest a checklist, follow-up date, and email draft. Open an individual email for quick summaries and reply drafting.
+
+Approve the recipient, subject, and body in MailLens to send a Hex draft. Gmail asks for sending permission separately the first time. Successful sends go to **Waiting for**. You can also track an issue without sending a message. Hex never sends automatically. If Gmail does not confirm a send, Hex checks for the message in the thread and avoids a second send.
+
+Use **Waiting for** to see replies, due dates, and resolved items. Connect background Gmail access from that screen to let the running worker check the linked Gmail threads when the browser is closed. With an active sign-in you can also check a case on demand. Follow-up reminders and updates appear in the app. Tracking stops when you mark the case resolved.

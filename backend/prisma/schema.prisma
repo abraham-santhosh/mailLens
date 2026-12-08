@@ -8,14 +8,17 @@ datasource db {
 }
 
 model User {
-  id           Int      @id @default(autoincrement())
-  googleId     String   @unique
-  email        String   @unique
+  id           Int     @id @default(autoincrement())
+  googleId     String  @unique
+  email        String  @unique
   name         String?
   picture      String?
   refreshToken String?
 
-  emails Email[]
+  emails       Email[]
+  aiResults    AiResult[]
+  aiPreference AiPreference?
+  hexCases     HexCase[]
 
   createdAt DateTime @default(now())
 }
@@ -23,11 +26,11 @@ model User {
 model Email {
   id Int @id @default(autoincrement())
 
-  gmailId  String @unique
+  gmailId  String
   threadId String?
 
   userId Int
-  user User @relation(fields: [userId], references: [id])
+  user   User @relation(fields: [userId], references: [id])
 
   sender    String?
   recipient String?
@@ -47,13 +50,59 @@ model Email {
 
   priority Int @default(50)
 
-  aiSummary String?
-
   hasActionItem Boolean @default(false)
-  hasDeadline Boolean @default(false)
-  hasMeeting Boolean @default(false)
+  hasDeadline   Boolean @default(false)
+  hasMeeting    Boolean @default(false)
 
   receivedAt DateTime?
 
   syncedAt DateTime @default(now())
+
+  aiSummary String?
+
+  @@unique([userId, gmailId])
+  @@index([userId, receivedAt])
+}
+
+model AiResult {
+  userId Int
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  key    String
+  result Json
+
+  @@id([userId, key])
+}
+
+model AiPreference {
+  userId            Int      @id
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  backgroundEnabled Boolean  @default(false)
+  briefingEnabled   Boolean  @default(false)
+  briefingTime      String   @default("08:00")
+  timezone          String   @default("UTC")
+  nextCheckAt       DateTime @default(now())
+}
+
+model AiBudget {
+  key    String   @id
+  hits   Int
+  tokens Int
+  until  DateTime
+}
+
+model HexCase {
+  id          String    @id @default(cuid())
+  userId      Int
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  goal        String
+  plan        Json
+  threads     Json
+  updates     Json      @default("[]")
+  status      String    @default("draft")
+  dueAt       DateTime?
+  nextCheckAt DateTime  @default(now())
+  createdAt   DateTime  @default(now())
+
+  @@index([userId, status])
+  @@index([status, nextCheckAt])
 }
