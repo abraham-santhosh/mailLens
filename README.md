@@ -10,6 +10,20 @@ Ask **“Where’s my headphones refund?”** and Hex searches Gmail, points to 
 
 ![Ask Hex above the MailLens inbox with category filters and Waiting for navigation](docs/screenshots/inbox.png)
 
+The three feature screenshots below use sample mail.
+
+#### Waiting for a reply
+
+![Waiting for shows a tracked refund and the merchant’s new reply](docs/screenshots/waiting-for.png)
+
+#### Email summary
+
+![The email viewer shows a summary and a Friday action item](docs/screenshots/email-summary.png)
+
+#### Review before moving to Trash
+
+![Hex shows the selected messages and asks for approval before moving them to Trash](docs/screenshots/trash-approval.png)
+
 ## What you can do
 
 - **Ask Hex** to investigate a request, continue the conversation, or draft and revise an email in plain language.
